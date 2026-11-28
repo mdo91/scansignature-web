@@ -15,15 +15,18 @@ export function generateStaticParams() {
 export function articleMetadata(post: ReturnType<typeof getPosts>[number], locale: Locale = 'en') {
   const path = localePath(locale, `/blog/${post.slug}/`);
   const metadata = pageMetadata(`${post.title} | SignDocs`, post.description, path, true, locale, true);
+  const image = { url: absoluteUrl(post.image), alt: post.imageAlt };
   return {
     ...metadata,
     alternates: {canonical: absoluteUrl(path), languages: Object.fromEntries(Object.entries(postAlternates(post)).map(([lang,route])=>[lang,absoluteUrl(String(route))]))},
     openGraph: {
       ...metadata.openGraph,
+      images: [image],
       publishedTime: post.publishedAt,
       modifiedTime: post.updatedAt,
       authors: [organization],
     },
+    twitter: { ...metadata.twitter, images: [image.url] },
   };
 }
 

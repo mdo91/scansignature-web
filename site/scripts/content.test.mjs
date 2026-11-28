@@ -30,6 +30,15 @@ test('localized guides are complete and keep links inside their own independent 
     }
   }
 });
+test('the photo crop screenshot keeps its intrinsic aspect ratio and deferred loading', () => {
+  const png = readFileSync('public/mockup/photos-to-pdf-crop-review.png');
+  assert.equal(png.readUInt32BE(16), 590);
+  assert.equal(png.readUInt32BE(20), 1279);
+  const post = getPosts().find((post) => post.slug === 'turn-photos-into-single-pdf-iphone');
+  assert.ok(post);
+  const { html } = renderPost(post, '/scansignature-web');
+  assert.match(html, /<img src="\/scansignature-web\/mockup\/photos-to-pdf-crop-review\.png"[^>]* width="590" height="1279" loading="lazy" decoding="async"/);
+});
 test('invalid metadata, dates, HTML, and executable URLs are rejected', () => {
   for (const bad of [
     source.replace('status: "published"', 'status: "unknown"'),

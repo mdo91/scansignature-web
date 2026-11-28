@@ -8,6 +8,29 @@ import { locales, localeInfo, localePath } from './locale-registry.mjs';
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const contentDirectory = resolve(process.cwd(), 'content/blog');
 const localeCodes = new Set(locales);
+const pngSignature = Buffer.from('89504e470d0a1a0a', 'hex');
+const screenshotDimensions = new Map();
+/** Read each supplied PNG once so its HTML preserves the actual aspect ratio. */
+function imageDimensions(href) {
+  if (!/^\/mockup\/[a-z0-9-]+\.png$/.test(href))
+    throw new Error('Unexpected article image');
+  if (screenshotDimensions.has(href)) return screenshotDimensions.get(href);
+  const png = readFileSync(resolve(process.cwd(), 'public', `.${href}`));
+  if (
+    png.length < 24 ||
+    !png.subarray(0, 8).equals(pngSignature) ||
+    png.readUInt32BE(8) !== 13 ||
+    png.toString('ascii', 12, 16) !== 'IHDR'
+  )
+    throw new Error(`Invalid article PNG: ${href}`);
+  const width = png.readUInt32BE(16);
+  const height = png.readUInt32BE(20);
+  if (!width || !height || width > 0x7fffffff || height > 0x7fffffff)
+    throw new Error(`Invalid article PNG dimensions: ${href}`);
+  const dimensions = { width, height };
+  screenshotDimensions.set(href, dimensions);
+  return dimensions;
+}
 /** Equivalent word units: CJK characters count separately; spaces are not required. */
 export function contentUnits(text) {
   const cjk = text.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu) || [];
@@ -166,9 +189,8 @@ export function renderPost(post, basePath = '', locale = 'en') {
     return `<a href="${escape(url)}"${title ? ` title="${escape(title)}"` : ''}>${this.parser.parseInline(tokens)}</a>`;
   };
   renderer.image = function ({ href, text }) {
-    if (!/^\/mockup\/[a-z0-9-]+\.png$/.test(href))
-      throw new Error('Unexpected article image');
-    return `<img src="${escape(basePath + href)}" alt="${escape(text)}" width="450" height="920" loading="lazy" decoding="async" />`;
+    const { width, height } = imageDimensions(href);
+    return `<img src="${escape(basePath + href)}" alt="${escape(text)}" width="${width}" height="${height}" loading="lazy" decoding="async" />`;
   };
   const html = marked.parse(post.body, { renderer, async: false });
   return { html, headings };

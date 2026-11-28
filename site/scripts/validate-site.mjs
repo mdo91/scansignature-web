@@ -62,6 +62,9 @@ for (const route of routes) {
     if (route.post && data['@type'] === 'BlogPosting' && data.inLanguage !== route.locale) fail(`${route.path}: article schema language mismatch`);
   });
   if (route.post) {
+    if ($('meta[property="og:image"]').attr('content') !== origin + route.post.image) fail(`${route.path}: social image differs from article image`);
+    if ($('meta[property="og:image:alt"]').attr('content') !== route.post.imageAlt) fail(`${route.path}: social image alt differs from article language`);
+    if ($('meta[name="twitter:image"]').attr('content') !== origin + route.post.image) fail(`${route.path}: Twitter image differs from article image`);
     if (contentUnits($('.prose').text()) < 250) fail(`${route.path}: article missing from HTML or too short`);
     if (!$('script[type="application/ld+json"]').toArray().some((el) => JSON.parse($(el).text())['@type'] === 'BlogPosting')) fail(`${route.path}: missing article schema`);
     const bodyLinks = $('.prose a[href^="/"], .prose a[href^="' + base + '/"]').toArray();
