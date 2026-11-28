@@ -1419,6 +1419,10 @@ h1 span {
   margin: 30px auto;
   border-radius: 20px;
 }
+.prose img[src$="/photos-to-pdf-crop-review.png"] {
+  width: min(100%, 240px);
+  margin: 24px auto;
+}
 .article-cta {
   background: #f5f3fc;
   border: 1px solid #ebe7f6;
